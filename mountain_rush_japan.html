@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mountain Rush: Japan</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;touch-action:none}
+canvas{display:block}.hud{position:fixed;inset:0;pointer-events:none}.top{display:flex;justify-content:space-between;align-items:flex-start;padding:14px;gap:10px}.glass{background:linear-gradient(135deg,#0b1c2bdc,#172b3dcc);border:1px solid #ffffff25;border-radius:16px;padding:10px 14px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0005}.brand{font-weight:900;letter-spacing:1.5px;font-size:13px;color:#7ce8ff}.speed{font-size:27px;font-weight:900;line-height:1}.small{font-size:10px;color:#b9d2df;letter-spacing:1px}.stats{display:flex;gap:8px}.stat{min-width:66px;text-align:center}.stat b{display:block;font-size:17px}.center{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;width:min(88%,420px);pointer-events:auto}.center h1{font-size:clamp(28px,8vw,48px);line-height:.98;margin:0 0 10px;text-shadow:0 4px 20px #000}.center p{color:#d2e4ee;font-size:13px}.action{border:0;border-radius:13px;padding:13px 22px;font-weight:900;letter-spacing:1px;color:#07121b;background:linear-gradient(100deg,#8af2ff,#ffe08a);box-shadow:0 7px 25px #35c9ff55}.bottom{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}.controls{display:flex;gap:12px;pointer-events:auto}.ctrl{width:65px;height:65px;border-radius:20px;border:1px solid #ffffff55;background:#0b1c2bc9;color:white;font-size:26px;font-weight:800;backdrop-filter:blur(8px);touch-action:none}.ctrl:active{background:#47cbe8}.rightcontrols{display:flex;gap:9px;align-items:end;pointer-events:auto}.pedal{width:70px;height:78px;border-radius:18px;background:linear-gradient(#1a4c5e,#0c2638);border:1px solid #7ce8ff77;color:white;font-weight:900}.brake{background:linear-gradient(#61302c,#281b27);border-color:#ff9a7b77}.hint{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);font-size:11px;color:#d4e8f0;background:#071522aa;padding:7px 12px;border-radius:20px;white-space:nowrap}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="hud">
+ <div class="top">
+  <div class="glass"><div class="brand">MOUNTAIN RUSH</div><div class="small">JAPAN • TOUGE CIRCUIT</div></div>
+  <div class="stats">
+   <div class="glass stat"><span class="small">SPEED</span><b id="speed">000</b><span class="small">KM/H</span></div>
+   <div class="glass stat"><span class="small">POSITION</span><b id="pos">4/4</b><span class="small">RACE</span></div>
+   <div class="glass stat"><span class="small">PRIZE</span><b id="prize">¥0</b><span class="small">YEN</span></div>
+  </div>
+ </div>
+ <div id="intro" class="center glass">
+  <div class="brand">NIGHT DRIVE SERIES</div><h1>MOUNTAIN<br>RUSH</h1>
+  <p>Race the winding roads of Japan. Beat 3 rivals, drift through the mountain pass and claim the podium.</p>
+  <p><b>Choose your machine:</b></p>
+  <select id="carPick" style="padding:10px;border-radius:10px;background:#102b3b;color:white;border:1px solid #ffffff44;font-weight:700">
+   <option>Vortex SV • Hypercar</option><option>Arrow GT • Supercar</option><option>Phantom W16 • Grand Tourer</option>
+  </select><br><br>
+  <button class="action" id="start">START RACE</button>
+  <p style="font-size:10px">Mobile: ◀ ▶ steer · HOLD GAS to accelerate · BRAKE to slow</p>
+ </div>
+ <div id="finish" class="center glass hidden"><div class="brand">RACE COMPLETE</div><h1 id="result">PODIUM!</h1><p id="rewardText">You earned ¥5,000</p><button class="action" id="again">RACE AGAIN</button></div>
+ <div class="hint" id="hint">HOLD GAS • STEER THROUGH THE CURVES</div>
+ <div class="bottom">
+  <div class="controls"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+  <div class="rightcontrols"><button class="pedal brake" id="brake">BRAKE</button><button class="pedal" id="gas">GAS ▲</button></div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8db6ca);scene.fog=new THREE.Fog(0x9bbdca,65,260);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f3ff,0x334052,2));
+const sun=new THREE.DirectionalLight(0xffedcf,3.2);sun.position.set(-45,80,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const roadMat=mat(0x252b34,.95),lineMat=mat(0xf4e6c4),grass=mat(0x355b4c),rock=mat(0x687b83),treeMat=mat(0x183d39),trunk=mat(0x594638),red=mat(0xf04d39,.28,.7),white=mat(0xe8eef2,.25,.65),blue=mat(0x1689c9,.25,.65),gold=mat(0xe7ad42,.25,.65),dark=mat(0x101923,.4,.4),glass=mat(0x163b50,.18,.6);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
+function roadZ(z){return Math.sin(z*.012)*11+Math.sin(z*.027)*3}
+function roadX(z){return Math.sin(z*.009)*17+Math.sin(z*.021)*4}
+const roadPts=[];for(let z=35;z>-260;z-=2)roadPts.push(new THREE.Vector3(roadX(z),.02,z));
+const curve=new THREE.CatmullRomCurve3(roadPts);const road=new THREE.Mesh(new THREE.TubeGeometry(curve,420,5.7,8,false),roadMat);road.scale.y=.18;road.position.y=.15;road.receiveShadow=true;scene.add(road);
+// road shoulders and dashed centre line
+for(let z=30;z>-260;z-=8){let x=roadX(z);let dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,3.2),lineMat);dash.position.set(x,.24,z);dash.rotation.y=-Math.atan((roadX(z-1)-roadX(z+1))/2);scene.add(dash)}
+// mountains
+for(let i=0;i<26;i++){let z=20-i*11;for(let side of [-1,1]){let h=18+((i*17+side*9)%19),x=roadX(z)+side*(28+(i%4)*8);let m=new THREE.Mesh(new THREE.ConeGeometry(12+(i%3)*4,h,5),i%3===0?mat(0x728b99):rock);m.position.set(x,h/2-1,z);m.rotation.y=i*.8;m.castShadow=true;scene.add(m)}}
+// sakura trees and pines
+for(let i=0;i<105;i++){let z=20-(i*2.75),side=i%2?1:-1,x=roadX(z)+side*(10+((i*7)%9));let tree=new THREE.Group();let t=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,2.4,6),trunk);t.position.y=1.2;tree.add(t);let crown=new THREE.Mesh(new THREE.ConeGeometry(1.5+((i%3)*.2),3.6,7),i%5===0?mat(0xb96b82):treeMat);crown.position.y=3.2;tree.add(crown);tree.position.set(x,0,z);tree.scale.setScalar(.8+(i%4)*.12);scene.add(tree)}
+// distant Fuji silhouette
+let fuji=new THREE.Mesh(new THREE.ConeGeometry(24,38,7),mat(0x7896aa));fuji.position.set(-88,17,-205);scene.add(fuji);let snow=new THREE.Mesh(new THREE.ConeGeometry(8,10,7),mat(0xe5edf0));snow.position.set(-88,34,-205);scene.add(snow);
+function makeCar(color){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.62,4.2),color);body.position.y=.8;body.castShadow=true;g.add(body);let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.62,1.8),glass);cabin.position.set(0,1.35,-.15);g.add(cabin);let nose=new THREE.Mesh(new THREE.BoxGeometry(1.9,.2,1.0),color);nose.position.set(0,.95,-1.55);g.add(nose);for(let x of [-1,1])for(let z of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),dark);w.rotation.z=Math.PI/2;w.position.set(x*1.05,.48,z);g.add(w)}for(let x of [-.65,.65]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.06),mat(0xaeeaff,.2));lamp.position.set(x,.91,-2.12);g.add(lamp)}return g}
+const player=makeCar(red);scene.add(player);let rivals=[makeCar(white),makeCar(blue),makeCar(gold)];rivals.forEach((c,i)=>{scene.add(c);c.position.set(roadX(8)+[-3.5,-1.2,1.2][i],0,8+i*5)});
+let running=false,finished=false,speed=0,progress=0,steer=0,gas=false,braking=false,offset=0,prize=0;const rivalProgress=[0,0,0],clock=new THREE.Clock();
+const $=id=>document.getElementById(id);function bindHold(id,fn){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>fn(false)))}
+bindHold('gas',v=>gas=v);bindHold('brake',v=>braking=v);bindHold('left',v=>steer=v?-1:(steer===-1?0:steer));bindHold('right',v=>steer=v?1:(steer===1?0:steer));
+function start(){running=true;finished=false;progress=0;speed=0;offset=0;prize=0;rivalProgress.forEach((_,i)=>rivalProgress[i]=[2,5,8][i]);$('intro').classList.add('hidden');$('finish').classList.add('hidden');$('hint').classList.remove('hidden');}
+$('start').onclick=start;$('again').onclick=start;
+function finish(){running=false;finished=true;let place=1+rivalProgress.filter(p=>p>progress).length;let reward=place===1?12000:place===2?6000:place===3?2500:500;$('result').textContent=place===1?'1ST PLACE!':place+'RD PLACE';if(place===2)$('result').textContent='2ND PLACE!';if(place===4)$('result').textContent='4TH PLACE';$('rewardText').textContent='Prize earned: ¥'+reward.toLocaleString()+' • '+(place===1?'Champion bonus unlocked':'Keep racing to win the cup!');$('prize').textContent='¥'+reward.toLocaleString();$('finish').classList.remove('hidden')}
+function update(dt){if(running){let target=gas?58:0;if(braking)target=8;speed+=(target-speed)*Math.min(1,dt*(gas?1.25:2.2));progress+=speed*dt*.105;offset+=steer*dt*(speed*.085);offset*=.995;
+let z=18-progress*2.0;let cx=roadX(z);player.position.set(cx+offset,0,z);player.rotation.y=-Math.atan((roadX(z-1)-roadX(z+1))/2)-steer*.12;
+rivals.forEach((c,i)=>{rivalProgress[i]+=dt*(5.4+i*.25);let rz=18-rivalProgress[i]*2;let lane=[-3.4,-1.1,2.8][i];c.position.set(roadX(rz)+lane,0,rz);c.rotation.y=-Math.atan((roadX(rz-1)-roadX(rz+1))/2)});
+$('speed').textContent=String(Math.round(speed*3.4)).padStart(3,'0');let place=1+rivalProgress.filter(p=>p>progress).length;$('pos').textContent=place+'/4';$('prize').textContent='¥'+Math.floor(progress*80).toLocaleString();
+if(progress>112)finish();}
+let followZ=player.position.z+10;let px=player.position.x;camera.position.lerp(new THREE.Vector3(px,7.2,followZ+12),.07);camera.lookAt(px,1,player.position.z-12);
+}
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
