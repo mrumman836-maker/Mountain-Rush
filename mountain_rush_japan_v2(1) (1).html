@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mountain Rush — Japan</title>
+<style>
+:root{--cyan:#72e8ff;--glass:#071522d9}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101d29;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:7px;color:#fff;pointer-events:none}.tile{background:var(--glass);border:1px solid #9beaff55;border-radius:12px;padding:8px 10px;min-width:62px;box-shadow:0 5px 22px #0005;backdrop-filter:blur(8px)}.logo{font-weight:900;font-size:11px;letter-spacing:1.4px;color:var(--cyan)}.sub{font-size:8px;color:#b9d4e1;letter-spacing:1.3px;margin-top:3px}.num{font-size:20px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums}
+#controls{position:fixed;z-index:3;bottom:17px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 15px;pointer-events:none}.cluster{display:flex;gap:9px;pointer-events:auto}.btn{width:62px;height:64px;border:1px solid #ffffff65;border-radius:17px;background:#071d30db;color:white;font-weight:900;font-size:25px;box-shadow:0 5px 18px #0007;touch-action:none}.btn:active{transform:scale(.96);background:#12617a}.btn.action{width:76px;height:70px;font-size:13px;letter-spacing:.5px}.btn.go{background:linear-gradient(145deg,#0d9fb2,#07516d)}.btn.stop{background:linear-gradient(145deg,#a7444d,#59252e)}
+#tip{position:fixed;z-index:2;bottom:98px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#071522c9;border:1px solid #ffffff25;border-radius:20px;padding:8px 12px;color:#d7eff8;font-size:10px;letter-spacing:.6px}
+#overlay{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#06142175,#061421e8);color:white;text-align:center;padding:20px}#card{width:min(92vw,410px);padding:25px 22px;border:1px solid #82e8ff77;border-radius:23px;background:linear-gradient(145deg,#0c2a3beF,#071521f5);box-shadow:0 25px 80px #0009}#eyebrow{font-size:10px;letter-spacing:3px;color:#86eaff;font-weight:bold}h1{font-size:clamp(27px,7vw,38px);line-height:1.02;margin:10px 0;color:#fff;letter-spacing:1px}#card p{font-size:13px;line-height:1.55;color:#c4dbe6;margin:12px 0 19px}#play{border:0;border-radius:12px;padding:14px 28px;color:#001722;background:linear-gradient(90deg,#83edff,#26b8d2);font-weight:900;font-size:15px;letter-spacing:1px}#status{position:fixed;z-index:4;top:22%;left:50%;width:100%;text-align:center;color:white;font-size:clamp(22px,6vw,42px);font-weight:900;text-shadow:0 4px 12px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="tile"><div class="logo">MOUNTAIN RUSH</div><div class="sub">JAPAN • TOUGE PASS</div></div>
+ <div class="tile"><div class="sub">SPEED</div><div class="num"><span id="speed">000</span><small style="font-size:9px"> KM/H</small></div></div>
+ <div class="tile"><div class="sub">RANK</div><div class="num" id="rank">1/4</div></div>
+ <div class="tile"><div class="sub">CREDITS</div><div class="num" id="credits">¥000</div></div>
+</div>
+<div id="status"></div><div id="tip">HOLD ▲ TO ACCELERATE • STEER TO AVOID THE EDGE</div>
+<div id="controls"><div class="cluster"><button class="btn" id="left">◀</button><button class="btn" id="right">▶</button></div><div class="cluster"><button class="btn action stop" id="brake">BRAKE</button><button class="btn action go" id="gas">ACCEL ▲</button></div></div>
+<div id="overlay"><div id="card"><div id="eyebrow">JAPANESE MOUNTAIN RACING</div><h1>MOUNTAIN<br>RUSH 3D</h1><p>Take on the winding mountain pass. Race three rivals, control your speed and reach the finish line.</p><button id="play">START RACE</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9dc);scene.fog=new THREE.Fog(0x9bc9dc,85,280);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,700);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdaf3ff,0x415a49,2.0));const sun=new THREE.DirectionalLight(0xffe6c1,2.4);sun.position.set(-45,65,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const M=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={grass:M(0x416f55),asphalt:M(0x242a32,.95),white:M(0xe8ece9),rail:M(0xa8b7bd,.4,.55),bark:M(0x543b2c),pine:M(0x174c3b),pink:M(0xc97991),rock:[M(0x788d94),M(0x91a4a7),M(0x667e88)],rubber:M(0x090c10),glass:M(0x142e3b,.18,.45)};
+const roadWidth=13,trackLength=520;function curve(z){return Math.sin(z*.0105)*8+Math.sin(z*.024)*2.4}
+function add(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+let floor=add(new THREE.PlaneGeometry(700,700),mats.grass,0,-.3,230);floor.rotation.x=-Math.PI/2;
+const road=new THREE.BufferGeometry(),pos=[],idx=[];for(let z=0;z<=trackLength;z++){let x=curve(z);pos.push(x-roadWidth/2,0,z,x+roadWidth/2,0,z);if(z<trackLength){let a=z*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}road.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));road.setIndex(idx);road.computeVertexNormals();add(road,mats.asphalt,0,.02,0);
+for(let z=0;z<trackLength;z+=2.5){for(let s of [-1,1])add(new THREE.BoxGeometry(.16,.08,1.1),mats.white,curve(z)+s*(roadWidth/2-.3),.09,z)}
+for(let z=0;z<trackLength;z+=5)for(let s of [-1,1]){let x=curve(z)+s*(roadWidth/2+.85);add(new THREE.CylinderGeometry(.07,.09,1.15,7),mats.rail,x,.58,z);add(new THREE.BoxGeometry(.14,.16,5),mats.rail,x,1.08,z+2.5)}
+function makeCar(color){
+ const root=new THREE.Group(),paint=M(color,.24,.72),dark=M(0x10171d,.35,.25),rubber=mats.rubber,chrome=M(0x87969c,.25,.8),lamp=M(0xd8f7ff,.18,.15),tail=M(0xff2424,.25);
+ add(new THREE.BoxGeometry(2.08,.48,4.25),paint,0,.73,0,root);
+ add(new THREE.BoxGeometry(1.72,.48,1.95),mats.glass,0,1.18,-.15,root);
+ add(new THREE.BoxGeometry(1.92,.16,1.1),paint,0,.99,1.42,root);
+ add(new THREE.BoxGeometry(1.92,.13,.45),dark,0,1.35,-1.78,root);
+ add(new THREE.BoxGeometry(1.95,.12,.12),chrome,0,.51,0,root);
+ for(let x of [-1,1])for(let z of [-1.38,1.38]){let w=add(new THREE.CylinderGeometry(.43,.43,.28,20),rubber,x,.48,z,root);w.rotation.z=Math.PI/2;let hub=add(new THREE.CylinderGeometry(.19,.19,.3,12),chrome,x,.48,z,root);hub.rotation.z=Math.PI/2}
+ for(let x of [-.68,.68]){add(new THREE.BoxGeometry(.36,.13,.08),lamp,x,.83,2.14,root);add(new THREE.BoxGeometry(.34,.13,.08),tail,x,.82,-2.14,root)}
+ add(new THREE.BoxGeometry(1.72,.09,.28),dark,0,1.42,-1.95,root);return root
+}
+const player=makeCar(0x08a9d0);scene.add(player);const rivals=[makeCar(0xe43c48),makeCar(0xf4b52e),makeCar(0x7b67d9)];rivals.forEach(r=>scene.add(r));
+const trees=[];for(let z=8;z<trackLength;z+=8)for(let s of [-1,1]){let x=curve(z)+s*(11+Math.random()*15),zz=z+Math.random()*4,h=3.5+Math.random()*4;add(new THREE.CylinderGeometry(.12,.2,h*.65,6),mats.bark,x,h*.32,zz);let crown=add(new THREE.ConeGeometry(h*.48,h,7),Math.random()<.14?mats.pink:mats.pine,x,h*.9,zz);trees.push(crown)}
+for(let z=10;z<trackLength;z+=20)for(let s of [-1,1]){let h=22+Math.random()*32,w=19+Math.random()*18;let mountain=add(new THREE.ConeGeometry(w,h,5),mats.rock[Math.floor(Math.random()*3)],curve(z)+s*(34+Math.random()*20),h/2-1,z);mountain.rotation.z=(Math.random()-.5)*.18}
+const clouds=[];for(let i=0;i<12;i++){let g=new THREE.Group();for(let j=0;j<5;j++)add(new THREE.SphereGeometry(2.4+Math.random()*2,8,6),M(0xf3f7f7),j*2.5,Math.random()*1.2,0,g);g.position.set((Math.random()-.5)*110,28+Math.random()*18,i*42);scene.add(g);clouds.push(g)}
+let speed=0,progress=0,lane=0,steer=0,accelerating=false,braking=false,started=false,ended=false;const $=id=>document.getElementById(id);
+function bind(id,down,up){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();down();b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(k=>b.addEventListener(k,e=>{e.preventDefault();up()}))}
+bind('gas',()=>accelerating=true,()=>accelerating=false);bind('brake',()=>braking=true,()=>braking=false);bind('left',()=>steer=-1,()=>{if(steer<0)steer=0});bind('right',()=>steer=1,()=>{if(steer>0)steer=0});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')accelerating=true;if(e.key==='ArrowDown'||e.key==='s')braking=true});
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))accelerating=false;if(['ArrowDown','s'].includes(e.key))braking=false});
+$('play').onclick=()=>{$('overlay').style.display='none';started=true;$('status').textContent='GO!';setTimeout(()=>$('status').textContent='',1000)};
+let last=performance.now();function tick(now){requestAnimationFrame(tick);const dt=Math.min(.04,(now-last)/1000);last=now;
+ if(started&&!ended){const desired=accelerating?52:0;speed+=(desired-speed)*Math.min(1,dt*(braking?5:1.1));if(braking)speed=Math.max(0,speed-42*dt);progress+=speed*dt*.46;lane=THREE.MathUtils.clamp(lane+steer*dt*7.5,-4.7,4.7)}
+ const z=progress+4,c=curve(z);player.position.set(c+lane,.05,z);player.rotation.y=-steer*.12-Math.cos(z*.01)*.025;player.rotation.z=-steer*.055;
+ const rivalStart=[36,62,91],rivalLane=[-3.1,2.8,.2];rivals.forEach((r,i)=>{const rz=rivalStart[i]+progress*(.86+i*.025);r.position.set(curve(rz)+rivalLane[i],.03,rz);r.rotation.y=-Math.cos(rz*.01)*.1});
+ camera.position.set(c+lane*.33,7.1,z-13);camera.lookAt(c+lane*.24,1.1,z+16);
+ $('speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');$('rank').textContent=(1+rivals.filter(r=>r.position.z>z).length)+'/4';$('credits').textContent='¥'+String(Math.floor(progress*2.5)).padStart(3,'0');
+ clouds.forEach((cl,i)=>cl.position.x+=Math.sin(now*.00008+i)*dt*.5);
+ if(progress>390&&!ended){ended=true;speed=0;$('status').textContent='FINISH LINE!';}
+ renderer.render(scene,camera)
+}requestAnimationFrame(tick);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
